@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Insights Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f9fafb;
+            color: #1f2937;
+        }
+
+        .dashboard {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .switch {
+            width: 60px;
+            height: 30px;
+            background: #10b981;
+            border-radius: 15px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .switch.off {
+            background: #d1d5db;
+        }
+
+        .switch-handle {
+            width: 26px;
+            height: 26px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .switch.off .switch-handle {
+            right: 32px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+        }
+
+        /* Left Panel - Candidate List */
+        .candidate-list {
+            width: 400px;
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .candidate-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .candidate-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+
+        .candidate-card.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .candidate-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .candidate-role {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .match-score {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-bar {
+            flex: 1;
+            height: 8px;
+            background: #f3f4f6;
+            border-radius: 4px;
+            margin-right: 12px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .score-high { background: #10b981; }
+        .score-medium { background: #f59e0b; }
+        .score-low { background: #ef4444; }
+
+        .score-text {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* Right Panel - Details */
+        .candidate-details {
+            flex: 1;
+            background: white;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .details-header {
+            padding: 24px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .profile-info h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .profile-info p {
+            color: #6b7280;
+            margin-bottom: 2px;
+        }
+
+        .overall-score {
+            margin-left: auto;
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: conic-gradient(#10b981 0deg 331deg, #f3f4f6 331deg 360deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .score-circle::before {
+            content: '';
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+        }
+
+        .score-number {
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 1;
+            color: #10b981;
+        }
+
+        .details-content {
+            flex: 1;
+            display: flex;
+            padding: 24px;
+            gap: 24px;
+        }
+
+        /* AI Insights Panel */
+        .insights-panel {
+            width: 50%;
+        }
+
+        .insights-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .insights-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .ai-badge {
+            background: #eff6ff;
+            color: #3b82f6;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .evidence-tag {
+            background: white;
+            border: 2px solid;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .evidence-tag:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+
+        .evidence-tag.success {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .evidence-tag.warning {
+            border-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .evidence-tag.info {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .evidence-tag::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: currentColor;
+            border-radius: 8px 0 0 8px;
+        }
+
+        .evidence-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .evidence-icon {
+            font-size: 20px;
+        }
+
+        .evidence-title {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .evidence-description {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .evidence-source {
+            color: #3b82f6;
+            font-size: 12px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .confidence-score {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0,0,0,0.05);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* Resume Panel */
+        .resume-panel {
+            width: 50%;
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .resume-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .resume-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+        }
+
+        .highlight {
+            background: #fef3c7;
+            padding: 2px 4px;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .highlight.active {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .blind-mode .candidate-name,
+        .blind-mode .profile-info h2 {
+            filter: blur(4px);
+        }
+
+        .blind-mode .profile-avatar {
+            background: #6b7280;
+        }
+
+        .blind-mode .candidate-name::after {
+            content: " (Hidden)";
+            filter: none;
+            color: #6b7280;
+            font-weight: normal;
+        }
+
+        @media (max-width: 1024px) {
+            .details-content {
+                flex-direction: column;
+            }
+            
+            .insights-panel,
+            .resume-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard" id="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎯 Candidate Insights Dashboard</h1>
+            <div class="controls">
+                <div class="toggle">
+                    <span>Blind Review Mode</span>
+                    <div class="switch off" id="blindToggle">
+                        <div class="switch-handle"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Panel - Candidate List -->
+            <div class="candidate-list">
+                <input type="text" class="search-bar" placeholder="🔍 Search candidates...">
+                
+                <div class="candidate-card active" data-candidate="sarah">
+                    <div class="candidate-name">Sarah Johnson</div>
+                    <div class="candidate-role">Senior Software Engineer</div>
+                    <div class="match-score">
+                        <div class="score-bar">
+                            <div class="score-fill score-high" style="width: 92%"></div>
+                        </div>
+                        <span class="score-text">92%</span>
+                    </div>
+                </div>
+
+                <div class="candidate-card" data-candidate="michael">
+                    <div class="candidate-name">Michael Chen</div>
+                    <div class="candidate-role">Full Stack Developer</div>
+                    <div class="match-score">
+                        <div class="score-bar">
+                            <div class="score-fill score-medium" style="width: 78%"></div>
+                        </div>
+                        <span class="score-text">78%</span>
+                    </div>
+                </div>
+
+                <div class="candidate-card" data-candidate="emma">
+                    <div class="candidate-name">Emma Rodriguez</div>
+                    <div class="candidate-role">Frontend Developer</div>
+                    <div class="match-score">
+                        <div class="score-bar">
+                            <div class="score-fill score-medium" style="width: 85%"></div>
+                        </div>
+                        <span class="score-text">85%</span>
+                    </div>
+                </div>
+
+                <div class="candidate-card" data-candidate="david">
+                    <div class="candidate-name">David Kim</div>
+                    <div class="candidate-role">Backend Engineer</div>
+                    <div class="match-score">
+                        <div class="score-bar">
+                            <div class="score-fill score-low" style="width: 65%"></div>
+                        </div>
+                        <span class="score-text">65%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel - Details -->
+            <div class="candidate-details">
+                <!-- Candidate Header -->
+                <div class="details-header">
+                    <div class="profile-avatar" id="profileAvatar">SJ</div>
+                    <div class="profile-info">
+                        <h2 id="candidateName">Sarah Johnson</h2>
+                        <p>📧 sarah.johnson@email.com</p>
+                        <p>📱 (555) 123-4567</p>
+                        <p>📅 Applied: March 15, 2024</p>
+                    </div>
+                    <div class="overall-score">
+                        <div class="score-circle">
+                            <span class="score-number">92%</span>
+                        </div>
+                        <p style="margin-top: 8px; color: #6b7280;">Overall Match</p>
+                    </div>
+                </div>
+
+                <!-- Details Content -->
+                <div class="details-content">
+                    <!-- AI Insights Panel -->
+                    <div class="insights-panel">
+                        <div class="insights-header">
+                            <h3>AI Insights</h3>
+                            <span class="ai-badge">POWERED BY AI</span>
+                        </div>
+
+                        <div class="evidence-tag success" data-highlight="python">
+                            <div class="confidence-score">95%</div>
+                            <div class="evidence-header">
+                                <span class="evidence-icon">✅</span>
+                                <span class="evidence-title">Strong Skills Match</span>
+                            </div>
+                            <div class="evidence-description">
+                                Found 'Python' mentioned in 3 different projects with specific implementation details.
+                            </div>
+                            <div class="evidence-source">📍 Evidence found in: Experience Section</div>
+                        </div>
+
+                        <div class="evidence-tag warning" data-highlight="experience">
+                            <div class="confidence-score">78%</div>
+                            <div class="evidence-header">
+                                <span class="evidence-icon">⚠️</span>
+                                <span class="evidence-title">Experience Gap</span>
+                            </div>
+                            <div class="evidence-description">
+                                Job requires 5+ years experience, candidate shows 3 years. However, demonstrates advanced skills.
+                            </div>
+                            <div class="evidence-source">📍 Evidence found in: Work History</div>
+                        </div>
+
+                        <div class="evidence-tag success" data-highlight="education">
+                            <div class="confidence-score">100%</div>
+                            <div class="evidence-header">
+                                <span class="evidence-icon">🎓</span>
+                                <span class="evidence-title">Education Match</span>
+                            </div>
+                            <div class="evidence-description">
+                                Bachelor's in Computer Science from accredited university. Graduation: 2021.
+                            </div>
+                            <div class="evidence-source">📍 Evidence found in: Education Section</div>
+                        </div>
+
+                        <div class="evidence-tag info" data-highlight="leadership">
+                            <div class="confidence-score">85%</div>
+                            <div class="evidence-header">
+                                <span class="evidence-icon">👥</span>
+                                <span class="evidence-title">Leadership Potential</span>
+                            </div>
+                            <div class="evidence-description">
+                                Led team of 3 developers on major project. Mentions mentoring junior staff.
+                            </div>
+                            <div class="evidence-source">📍 Evidence found in: Recent Role</div>
+                        </div>
+                    </div>
+
+                    <!-- Resume Panel -->
+                    <div class="resume-panel">
+                        <div class="resume-header">
+                            <h3>📄 Resume Preview</h3>
+                            <span style="color: #6b7280; font-size: 14px;">Hover over insights to highlight</span>
+                        </div>
+                        <div class="resume-content">
+                            <h2>SARAH JOHNSON</h2>
+                            <p>📧 sarah.johnson@email.com | 📱 (555) 123-4567</p>
+                            <br>
+                            
+                            <h3>EXPERIENCE</h3>
+                            <strong>Software Engineer</strong> - TechCorp Inc. (2021-2024)<br>
+                            <span class="highlight" data-type="experience">• Developed web applications using <span class="highlight" data-type="python">Python</span> and Django framework</span><br>
+                            • <span class="highlight" data-type="leadership">Led team of 3 developers</span> on e-commerce platform rebuild<br>
+                            • Implemented <span class="highlight" data-type="python">Python</span>-based API services handling 10M+ requests/day<br>
+                            • <span class="highlight" data-type="leadership">Mentored 2 junior developers</span> in best practices<br>
+                            <br>
+
+                            <strong>Junior Developer</strong> - StartupXYZ (2020-2021)<br>
+                            • Built <span class="highlight" data-type="python">Python</span> scripts for data processing automation<br>
+                            • <span class="highlight" data-type="experience">Collaborated on full-stack development projects</span><br>
+                            <br>
+
+                            <h3>EDUCATION</h3>
+                            <span class="highlight" data-type="education"><strong>Bachelor of Science in Computer Science</strong><br>
+                            University of Technology (2017-2021)<br>
+                            GPA: 3.8/4.0</span><br>
+                            <br>
+
+                            <h3>SKILLS</h3>
+                            • Languages: <span class="highlight" data-type="python">Python</span>, JavaScript, Java, SQL<br>
+                            • Frameworks: Django, React, Node.js<br>
+                            • Tools: Git, Docker, AWS, PostgreSQL<br>
+                            • <span class="highlight" data-type="leadership">Leadership & Team Management</span><br>
+                            <br>
+
+                            <h3>PROJECTS</h3>
+                            • E-commerce Platform: <span class="highlight" data-type="python">Python/Django backend</span> with React frontend<br>
+                            • Data Analytics Tool: <span class="highlight" data-type="python">Python-based ETL pipeline</span> processing 1M+ records<br>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Blind Review Mode Toggle
+        const blindToggle = document.getElementById('blindToggle');
+        const dashboard = document.getElementById('dashboard');
+        
+        blindToggle.addEventListener('click', function() {
+            blindToggle.classList.toggle('off');
+            dashboard.classList.toggle('blind-mode');
+        });
+
+        // Evidence Tag Hover Effects
+        const evidenceTags = document.querySelectorAll('.evidence-tag');
+        const highlights = document.querySelectorAll('.highlight');
+        
+        evidenceTags.forEach(tag => {
+            tag.addEventListener('mouseenter', function() {
+                const highlightType = this.dataset.highlight;
+                highlights.forEach(highlight => {
+                    if (highlight.dataset.type === highlightType) {
+                        highlight.classList.add('active');
+                    }
+                });
+            });
+            
+            tag.addEventListener('mouseleave', function() {
+                highlights.forEach(highlight => {
+                    highlight.classList.remove('active');
+                });
+            });
+        });
+
+        // Candidate Card Selection
+        const candidateCards = document.querySelectorAll('.candidate-card');
+        
+        candidateCards.forEach(card => {
+            card.addEventListener('click', function() {
+                candidateCards.forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Update right panel based on selection
+                const candidate = this.dataset.candidate;
+                updateCandidateDetails(candidate);
+            });
+        });
+
+        function updateCandidateDetails(candidateId) {
+            const candidates = {
+                sarah: {
+                    name: "Sarah Johnson",
+                    initials: "SJ",
+                    email: "sarah.johnson@email.com",
+                    phone: "(555) 123-4567",
+                    applied: "March 15, 2024",
+                    score: "92%"
+                },
+                michael: {
+                    name: "Michael Chen",
+                    initials: "MC",
+                    email: "michael.chen@email.com",
+                    phone: "(555) 234-5678",
+                    applied: "March 12, 2024",
+                    score: "78%"
+                },
+                emma: {
+                    name: "Emma Rodriguez",
+                    initials: "ER",
+                    email: "emma.rodriguez@email.com",
+                    phone: "(555) 345-6789",
+                    applied: "March 18, 2024",
+                    score: "85%"
+                },
+                david: {
+                    name: "David Kim",
+                    initials: "DK",
+                    email: "david.kim@email.com",
+                    phone: "(555) 456-7890",
+                    applied: "March 10, 2024",
+                    score: "65%"
+                }
+            };
+
+            const candidate = candidates[candidateId];
+            if (candidate) {
+                document.getElementById('candidateName').textContent = candidate.name;
+                document.getElementById('profileAvatar').textContent = candidate.initials;
+                document.querySelector('.score-number').textContent = candidate.score;
+                
+                // Update profile info
+                const profileInfo = document.querySelector('.profile-info');
+                profileInfo.innerHTML = `
+                    <h2>${candidate.name}</h2>
+                    <p>📧 ${candidate.email}</p>
+                    <p>📱 ${candidate.phone}</p>
+                    <p>📅 Applied: ${candidate.applied}</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
